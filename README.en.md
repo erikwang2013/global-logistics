@@ -451,8 +451,7 @@ global-logistics/
 │   ├── params.php             # Yii 3: defaults for the params group (requires logistics.php)
 │   └── bootstrap.php          # Yii 3: callback for the bootstrap group, injects config at startup
 ├── docs/
-│   ├── images/                # architecture / design sequence diagrams
-│   └── superpowers/           # design specs and implementation plans
+│   └── images/                # architecture / design sequence diagrams
 ├── tests/
 │   ├── Carriers/              # 209 carrier test suites
 │   ├── Unit/                  # detector, registry smoke tests, etc.
