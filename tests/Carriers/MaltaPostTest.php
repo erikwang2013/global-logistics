@@ -150,4 +150,20 @@ final class MaltaPostTest extends TestCase
             $this->assertSame('malta-post subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedEventsFieldThrowsTrackingNotFoundException(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode(['data' => ['events' => 'oops']], JSON_UNESCAPED_UNICODE));
+
+        $adapter = new MaltaPost(new Config([]), $http);
+
+        try {
+            $adapter->queryTrack('RR123456789MT');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('RR123456789MT', $e->getMessage());
+        }
+    }
 }

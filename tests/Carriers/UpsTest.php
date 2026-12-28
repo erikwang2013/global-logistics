@@ -177,4 +177,34 @@ final class UpsTest extends TestCase
             $this->assertStringContainsString('待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedActivityListThrowsTrackingNotFoundException(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = function (Request $request) {
+            if (str_contains((string) $request->getUri(), 'https://onlinetools.ups.com/security/v1/oauth/token')) {
+                return new Response(200, ['Content-Type' => 'application/json'], '{"access_token":"tok-ups","expires_in":3600}');
+            }
+
+            return new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                'trackResponse' => [
+                    'shipment' => [
+                        ['package' => [['activity' => 'oops']]],
+                    ],
+                ],
+            ], JSON_UNESCAPED_UNICODE));
+        };
+
+        $adapter = new Ups(
+            new Config(['ups' => ['client_id' => 'test-ups-client-id', 'client_secret' => 'test-ups-client-secret']]),
+            $http,
+        );
+
+        try {
+            $adapter->queryTrack('1Z9999999999999999');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('1Z9999999999999999', $e->getMessage());
+        }
+    }
 }

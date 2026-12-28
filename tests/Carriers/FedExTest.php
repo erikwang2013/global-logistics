@@ -171,4 +171,29 @@ final class FedExTest extends TestCase
             $this->assertStringContainsString('待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedScanEventsThrowsTrackingNotFoundException(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = function (Request $request) {
+            if ($request->getUri()->getPath() === '/oauth/token') {
+                return new Response(200, ['Content-Type' => 'application/json'], '{"access_token":"tok-fedex","expires_in":3600}');
+            }
+
+            return new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                'output' => [
+                    'completeTrackResults' => [
+                        ['trackResults' => [['scanEvents' => 'oops']]],
+                    ],
+                ],
+            ], JSON_UNESCAPED_UNICODE));
+        };
+
+        try {
+            $this->makeAdapter($http)->queryTrack('FEDEX1234567890');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('FEDEX1234567890', $e->getMessage());
+        }
+    }
 }

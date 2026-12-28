@@ -169,4 +169,20 @@ final class SloveniaPostTest extends TestCase
         $this->assertNotNull($tracking->events[0]->occurredAt);
         $this->assertSame('2026-08-14', $tracking->events[0]->occurredAt->format('Y-m-d'));
     }
+
+    public function testMalformedEventListThrowsTrackingNotFoundException(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode(['Data' => [['Parcels' => [['PackageStatus' => 'x', 'Events' => 'oops']]]]], JSON_UNESCAPED_UNICODE));
+
+        $adapter = new SloveniaPost(new Config([]), $http);
+
+        try {
+            $adapter->queryTrack('RR123456789SI');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('RR123456789SI', $e->getMessage());
+        }
+    }
 }

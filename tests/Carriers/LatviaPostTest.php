@@ -163,4 +163,20 @@ final class LatviaPostTest extends TestCase
         $this->assertNotNull($tracking->events[0]->occurredAt);
         $this->assertSame('2026-08-14', $tracking->events[0]->occurredAt->format('Y-m-d'));
     }
+
+    public function testMalformedEventsFieldThrowsTrackingNotFoundException(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode(['data' => ['events' => 'oops']], JSON_UNESCAPED_UNICODE));
+
+        $adapter = new LatviaPost(new Config([]), $http);
+
+        try {
+            $adapter->queryTrack('RR123456789LV');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('RR123456789LV', $e->getMessage());
+        }
+    }
 }

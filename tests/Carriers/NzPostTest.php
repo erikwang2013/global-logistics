@@ -132,4 +132,20 @@ final class NzPostTest extends TestCase
             $this->assertStringContainsString('NZ-POST subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedEventListThrowsTrackingNotFoundException(): void
+    {
+        $body = json_encode([
+            'RR123456789NZ' => ['short_description' => 'x', 'events' => 'oops'],
+        ], JSON_UNESCAPED_UNICODE);
+
+        $adapter = $this->makeAdapter($this->makeHttp($body));
+
+        try {
+            $adapter->queryTrack('RR123456789NZ');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('RR123456789NZ', $e->getMessage());
+        }
+    }
 }

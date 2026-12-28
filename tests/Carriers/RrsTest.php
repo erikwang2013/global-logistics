@@ -238,4 +238,26 @@ final class RrsTest extends TestCase
             $this->assertSame('RRS subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testMissingOrEmptyRealtimeThrowsTrackingNotFoundException(): void
+    {
+        $xmlBodies = [
+            '<?xml version="1.0" encoding="UTF-8"?><request><flag>T</flag><msg>ok</msg></request>',
+            '<?xml version="1.0" encoding="UTF-8"?><request><flag>T</flag><response></response><msg>ok</msg></request>',
+        ];
+
+        foreach ($xmlBodies as $xmlBody) {
+            $http = new FakeHttpClient();
+            $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/xml'], $xmlBody);
+
+            $adapter = new Rrs(new Config(['rrs' => ['key_value' => 'test-key']]), $http);
+
+            try {
+                $adapter->queryTrack('887654321098');
+                $this->fail('expected TrackingNotFoundException');
+            } catch (TrackingNotFoundException $e) {
+                $this->assertSame('887654321098', $e->getMessage());
+            }
+        }
+    }
 }

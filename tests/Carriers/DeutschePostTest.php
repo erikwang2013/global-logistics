@@ -154,4 +154,20 @@ final class DeutschePostTest extends TestCase
             $this->assertSame('deutsche-post subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedEventListThrowsTrackingNotFoundException(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode(['shipments' => [['events' => 'oops']]], JSON_UNESCAPED_UNICODE));
+
+        $adapter = new DeutschePost(new Config([]), $http);
+
+        try {
+            $adapter->queryTrack('RR123456789DE');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('RR123456789DE', $e->getMessage());
+        }
+    }
 }

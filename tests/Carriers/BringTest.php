@@ -155,4 +155,28 @@ final class BringTest extends TestCase
             $this->assertSame('bring subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedConsignmentCollectionsThrowTrackingNotFoundException(): void
+    {
+        $payloads = [
+            ['consignmentSet' => 'oops'],
+            ['consignmentSet' => [['packageSet' => 'oops']]],
+            ['consignmentSet' => [['packageSet' => [['eventSet' => 'oops']]]]],
+        ];
+
+        foreach ($payloads as $payload) {
+            $http = new FakeHttpClient();
+            $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+                json_encode($payload, JSON_UNESCAPED_UNICODE));
+
+            $adapter = new Bring(new Config([]), $http);
+
+            try {
+                $adapter->queryTrack('RB123456789NO');
+                $this->fail('expected TrackingNotFoundException');
+            } catch (TrackingNotFoundException $e) {
+                $this->assertSame('RB123456789NO', $e->getMessage());
+            }
+        }
+    }
 }

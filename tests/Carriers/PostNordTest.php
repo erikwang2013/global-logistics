@@ -155,4 +155,27 @@ final class PostNordTest extends TestCase
             $this->assertSame('postnord subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedItemCollectionsThrowTrackingNotFoundException(): void
+    {
+        $payloads = [
+            ['TrackingInformationResponse' => ['shipments' => [['items' => 'oops']]]],
+            ['TrackingInformationResponse' => ['shipments' => [['items' => [['events' => 'oops']]]]]],
+        ];
+
+        foreach ($payloads as $payload) {
+            $http = new FakeHttpClient();
+            $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+                json_encode($payload, JSON_UNESCAPED_UNICODE));
+
+            $adapter = new PostNord(new Config([]), $http);
+
+            try {
+                $adapter->queryTrack('RR123456789SE');
+                $this->fail('expected TrackingNotFoundException');
+            } catch (TrackingNotFoundException $e) {
+                $this->assertSame('RR123456789SE', $e->getMessage());
+            }
+        }
+    }
 }
