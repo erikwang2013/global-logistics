@@ -88,8 +88,13 @@ final class Rrs implements CarrierInterface
             $this->throwForApiError((string) ($xml->msg ?? '未知错误'));
         }
 
+        $realtime = $xml->response->Realtime ?? null;
+        if ($realtime === null) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $nodes = [];
-        foreach ($xml->response->Realtime as $node) {
+        foreach ($realtime as $node) {
             $nodes[] = $node;
         }
         if ($nodes === []) {
@@ -117,7 +122,7 @@ final class Rrs implements CarrierInterface
             deliveredAt: $latest->status === TrackStatus::DELIVERED ? $latest->occurredAt : null,
             latestDescription: $latest->description,
             rawStatus: trim((string) $nodes[count($nodes) - 1]->nodemes),
-            raw: iterator_to_array($xml->response->Realtime),
+            raw: iterator_to_array($realtime),
         );
     }
 

@@ -79,12 +79,19 @@ final class PostNord implements CarrierInterface
             throw new TrackingNotFoundException($trackingNo);
         }
 
+        if (!is_array($shipment['items'] ?? null)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
-        foreach (($shipment['items'] ?? []) as $item) {
+        foreach ($shipment['items'] as $item) {
             if (!is_array($item)) {
                 continue;
             }
-            foreach (($item['events'] ?? []) as $row) {
+            if (!is_array($item['events'] ?? null)) {
+                continue;
+            }
+            foreach ($item['events'] as $row) {
                 if (!is_array($row)) {
                     continue;
                 }

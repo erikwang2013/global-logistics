@@ -79,8 +79,12 @@ final class SwissPost implements CarrierInterface
             throw new TrackingNotFoundException($trackingNo);
         }
 
+        if (!is_array($parcel['events'] ?? null)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
-        foreach ($parcel['events'] ?? [] as $row) {
+        foreach ($parcel['events'] as $row) {
             if (!is_array($row)) {
                 continue;
             }

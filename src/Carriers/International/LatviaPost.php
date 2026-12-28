@@ -78,7 +78,7 @@ final class LatviaPost implements CarrierInterface
         }
 
         $data = $result['data'] ?? null;
-        if (!is_array($data) || ($data['events'] ?? null) === null) {
+        if (!is_array($data) || !is_array($data['events'] ?? null)) {
             throw new TrackingNotFoundException($trackingNo);
         }
 

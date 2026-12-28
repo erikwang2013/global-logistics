@@ -82,9 +82,14 @@ final class Delhivery implements CarrierInterface
             throw new LogisticsException('[DELHIVERY] ' . (string) ($result['message'] ?? '接口错误'));
         }
 
+        $shipmentData = $result['ShipmentData'] ?? [];
+        if (!is_array($shipmentData)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
         $shipment = null;
-        foreach (($result['ShipmentData'] ?? []) as $item) {
+        foreach ($shipmentData as $item) {
             if (!is_array($item)) {
                 continue;
             }
@@ -93,7 +98,11 @@ final class Delhivery implements CarrierInterface
                 continue;
             }
             $shipment = $current;
-            foreach (($current['Scans'] ?? []) as $scan) {
+            $scans = $current['Scans'] ?? [];
+            if (!is_array($scans)) {
+                continue;
+            }
+            foreach ($scans as $scan) {
                 if (!is_array($scan)) {
                     continue;
                 }

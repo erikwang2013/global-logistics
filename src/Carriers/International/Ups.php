@@ -73,6 +73,10 @@ final class Ups implements CarrierInterface
         // UPS activity 按时间升序返回，末条为最新（复制模板时需核对）
         // 先取活动原始数组供 rawStatus 使用：循环后不能依赖 $activity 变量（循环可能未执行）
         $rawActivities = $package['activity'] ?? [];
+        if (!is_array($rawActivities)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
         foreach ($rawActivities as $activity) {
             if (!is_array($activity)) {

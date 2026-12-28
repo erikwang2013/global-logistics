@@ -61,8 +61,12 @@ final class RussiaPost implements CarrierInterface
 
         $this->throwForApiError($result);
 
+        if (!is_array($result['operationHistory'] ?? null)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
-        foreach ($result['operationHistory'] ?? [] as $row) {
+        foreach ($result['operationHistory'] as $row) {
             if (!is_array($row)) {
                 continue;
             }

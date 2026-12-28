@@ -91,8 +91,12 @@ final class LuxembourgPost implements CarrierInterface
             throw new TrackingNotFoundException($trackingNo);
         }
 
+        if (!is_array($item['events'] ?? null)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
-        foreach (($item['events'] ?? []) as $row) {
+        foreach ($item['events'] as $row) {
             if (!is_array($row)) {
                 continue;
             }

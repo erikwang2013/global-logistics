@@ -86,8 +86,12 @@ final class FedEx implements CarrierInterface
         }
 
         // FedEx scanEvents 按时间升序返回，末条为最新（复制模板时需核对）
+        if (!is_array($track['scanEvents'] ?? null)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
-        foreach ($track['scanEvents'] ?? [] as $row) {
+        foreach ($track['scanEvents'] as $row) {
             if (!is_array($row)) {
                 continue;
             }
