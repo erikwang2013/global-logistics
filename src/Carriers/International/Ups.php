@@ -45,7 +45,7 @@ final class Ups implements CarrierInterface
 
     public function queryTrack(string $trackingNo, array $options = []): Tracking
     {
-        $request = new \GuzzleHttp\Psr7\Request('GET', self::ENDPOINT . '/' . urlencode($trackingNo), [
+        $request = new \GuzzleHttp\Psr7\Request('GET', self::ENDPOINT . '/' . rawurlencode($trackingNo), [
             'transId' => bin2hex(random_bytes(8)),
             'transactionSrc' => 'global-logistics',
         ]);

@@ -55,6 +55,67 @@ final class RrsTest extends TestCase
         $this->assertSame('【济南市】快件已签收', $tracking->rawStatus);
     }
 
+    public function testTrackingNoIsXmlEscaped(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = function (Request $request) {
+            parse_str((string) $request->getBody(), $parsed);
+            $this->assertSame(
+                '<Code><expno>12&lt;/expno&gt;&lt;inject&gt;1&lt;/inject&gt;&lt;expno&gt;34</expno></Code>',
+                $parsed['content']
+            );
+            $this->assertSame(base64_encode(md5($parsed['content'] . 'test-key', true)), $parsed['sign']);
+
+            return new Response(200, ['Content-Type' => 'text/xml'],
+                file_get_contents(__DIR__ . '/../fixtures/rrs/track.xml'));
+        };
+
+        $adapter = new Rrs(new Config(['rrs' => ['key_value' => 'test-key']]), $http);
+        $adapter->queryTrack('12</expno><inject>1</inject><expno>34');
+    }
+
+    public function testNotifyIdFallsBackToRandomValue(): void
+    {
+        $notifyIds = [];
+        for ($i = 0; $i < 2; $i++) {
+            $http = new FakeHttpClient();
+            $http->handler = function (Request $request) use (&$notifyIds) {
+                parse_str((string) $request->getBody(), $parsed);
+                $notifyIds[] = $parsed['notifyid'];
+
+                return new Response(200, ['Content-Type' => 'text/xml'],
+                    file_get_contents(__DIR__ . '/../fixtures/rrs/track.xml'));
+            };
+
+            $adapter = new Rrs(new Config(['rrs' => ['key_value' => 'test-key', 'notifyid' => '']]), $http);
+            $adapter->queryTrack('887654321098');
+        }
+
+        $this->assertMatchesRegularExpression('/^rrs-[0-9a-f]{16}$/', $notifyIds[0]);
+        $this->assertNotSame($notifyIds[0], $notifyIds[1]);
+    }
+
+    public function testDateOnlyEventWithEmptyOperTimeUsesMidnight(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'text/xml'],
+            <<<'XML'
+            <?xml version="1.0" encoding="UTF-8"?>
+            <request>
+                <flag>T</flag>
+                <response>
+                    <Realtime><nodemes>快件已揽收</nodemes><operdate>2026-08-12</operdate><opertime></opertime></Realtime>
+                </response>
+                <msg>成功</msg>
+            </request>
+            XML);
+
+        $adapter = new Rrs(new Config(['rrs' => ['key_value' => 'test-key']]), $http);
+        $tracking = $adapter->queryTrack('887654321098');
+
+        $this->assertSame('2026-08-12 00:00:00', $tracking->events[0]->occurredAt->format('Y-m-d H:i:s'));
+    }
+
     public function testDescendingNodesAreReversed(): void
     {
         $http = new FakeHttpClient();

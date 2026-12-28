@@ -54,7 +54,7 @@ final class Gls implements CarrierInterface
             $headers['apikey'] = $apiKey;
         }
 
-        $request = new \GuzzleHttp\Psr7\Request('GET', self::ENDPOINT . '/' . urlencode($trackingNo), $headers);
+        $request = new \GuzzleHttp\Psr7\Request('GET', self::ENDPOINT . '/' . rawurlencode($trackingNo), $headers);
 
         $response = $this->http->sendRequest($request);
         $status = $response->getStatusCode();
@@ -142,7 +142,7 @@ final class Gls implements CarrierInterface
             return null;
         }
         $raw = is_string($time) && $time !== '' ? $date . ' ' . $time : $date;
-        foreach (['Y-m-d H:i:s', 'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s', 'Y-m-d'] as $format) {
+        foreach (['Y-m-d H:i:s', 'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s', '!Y-m-d'] as $format) {
             $dt = \DateTimeImmutable::createFromFormat($format, $raw);
             if ($dt !== false) {
                 return $dt;

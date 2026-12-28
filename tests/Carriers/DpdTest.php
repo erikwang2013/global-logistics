@@ -65,6 +65,23 @@ final class DpdTest extends TestCase
         $this->assertSame('Delivered', $tracking->rawStatus);
     }
 
+    public function testDateOnlyEventUsesMidnight(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode([
+                'trackingData' => [
+                    'events' => [
+                        ['eventCode' => 'D01', 'eventDescription' => 'Delivered', 'eventLocation' => 'Rome', 'eventDate' => '2026-08-15'],
+                    ],
+                ],
+            ]));
+
+        $tracking = $this->makeAdapter($http)->queryTrack('DPD1234567890');
+
+        $this->assertSame('2026-08-15 00:00:00', $tracking->events[0]->occurredAt?->format('Y-m-d H:i:s'));
+    }
+
     public function testQueryTrackThrowsWhenNoEvents(): void
     {
         $http = new FakeHttpClient();

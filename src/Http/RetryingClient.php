@@ -35,6 +35,7 @@ final class RetryingClient implements ClientInterface
                     );
                 }
 
+                self::rewindBody($request);
                 usleep(200_000 * (2 ** ($attempts - 1))); // 指数退避：200ms, 400ms, ...
 
                 continue;
@@ -46,7 +47,16 @@ final class RetryingClient implements ClientInterface
                 return $response;
             }
 
+            self::rewindBody($request);
             usleep(200_000 * (2 ** ($attempts - 1))); // 指数退避：200ms, 400ms, ...
+        }
+    }
+
+    private static function rewindBody(RequestInterface $request): void
+    {
+        $body = $request->getBody();
+        if ($body->isSeekable()) {
+            $body->rewind();
         }
     }
 }

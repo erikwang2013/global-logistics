@@ -146,7 +146,7 @@ final class JapanPost implements CarrierInterface
         if (!is_string($date) || $date === '') {
             return null;
         }
-        foreach (['Y-m-d H:i:s', 'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s', 'Y-m-d'] as $format) {
+        foreach (['Y-m-d H:i:s', 'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s', '!Y-m-d'] as $format) {
             $dt = \DateTimeImmutable::createFromFormat($format, $date);
             if ($dt !== false) {
                 return $dt;

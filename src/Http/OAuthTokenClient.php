@@ -44,6 +44,10 @@ final class OAuthTokenClient implements ClientInterface
             $this->accessToken = null;
             $this->expiresAt = null;
 
+            $body = $request->getBody();
+            if ($body->isSeekable()) {
+                $body->rewind();
+            }
             $request = $request->withHeader('Authorization', 'Bearer ' . $this->token());
             $response = $this->inner->sendRequest($request);
         }
@@ -102,7 +106,8 @@ final class OAuthTokenClient implements ClientInterface
      */
     private function sanitizeErrorBody(string $raw): string
     {
-        $truncated = preg_match('/^.{0,200}/us', $raw, $m) === 1 ? $m[0] : $raw;
+        // 非法 UTF-8 会让 /u 正则失败，退化为按字节截断，仍保证长度上限
+        $truncated = preg_match('/^.{0,200}/us', $raw, $m) === 1 ? $m[0] : substr($raw, 0, 200);
         $display = strlen($raw) > strlen($truncated) ? $truncated . '...' : $truncated;
 
         return preg_replace(

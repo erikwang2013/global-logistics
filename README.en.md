@@ -14,7 +14,7 @@ A unified-facade composer package for domestic (China) express and international
 | Tracking-number detection rules | 187 (order-sensitive, first match wins) |
 | International coverage | Big four express (DHL / FedEx / UPS / USPS) + national postal S10 systems (Europe, Latin America & Caribbean, Africa & Middle East, Asia-Pacific) |
 | Unified status semantics | `TrackStatus` with 7 states (incl. exception / returned) |
-| Tests | 1665 test cases / 6267 assertions, all green |
+| Tests | 1680 test cases / 6294 assertions, all green |
 | Requirements | PHP 8.2+, PSR-4 / PSR-18, framework-agnostic; drop-in for Laravel / ThinkPHP / Hyperf / Webman / Yii 2 / Yii 3 |
 
 ## Overview

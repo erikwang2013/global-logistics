@@ -50,7 +50,7 @@ final class Dpd implements CarrierInterface
         $password = (string) $this->config->get('dpd.password');
         // DPD 多国 API 为 HTTP Basic 认证（非 OAuth token 端点），直接携带 Authorization 头；
         // Ups 的 OAuthTokenClient basicAuth:true 仅适用于 token 端点，不适用本场景
-        $request = new \GuzzleHttp\Psr7\Request('GET', self::ENDPOINT . '/' . urlencode($trackingNo), [
+        $request = new \GuzzleHttp\Psr7\Request('GET', self::ENDPOINT . '/' . rawurlencode($trackingNo), [
             'Authorization' => 'Basic ' . base64_encode($user . ':' . $password),
         ]);
 
@@ -138,7 +138,7 @@ final class Dpd implements CarrierInterface
         if (!is_string($date) || $date === '') {
             return null;
         }
-        foreach (['Y-m-d H:i:s', 'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s', 'Y-m-d'] as $format) {
+        foreach (['Y-m-d H:i:s', 'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s', '!Y-m-d'] as $format) {
             $dt = \DateTimeImmutable::createFromFormat($format, $date);
             if ($dt !== false) {
                 return $dt;

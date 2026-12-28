@@ -28,6 +28,43 @@ final class RetryingClientTest extends TestCase
         $this->assertSame(3, $calls);
     }
 
+    public function testRetryRewindsRequestBodyAfterServerError(): void
+    {
+        $bodies = [];
+        $inner = new FakeHttpClient();
+        $inner->handler = function (Request $request) use (&$bodies) {
+            $bodies[] = $request->getBody()->getContents();
+
+            return count($bodies) === 1 ? new Response(500) : new Response(200, [], 'ok');
+        };
+
+        $client = new RetryingClient($inner, maxRetries: 1);
+        $response = $client->sendRequest(new Request('POST', 'https://example.com', [], 'payload=1'));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['payload=1', 'payload=1'], $bodies);
+    }
+
+    public function testRetryRewindsRequestBodyAfterTransportException(): void
+    {
+        $bodies = [];
+        $inner = new FakeHttpClient();
+        $inner->handler = function (Request $request) use (&$bodies) {
+            $bodies[] = $request->getBody()->getContents();
+            if (count($bodies) === 1) {
+                throw new \GuzzleHttp\Exception\ConnectException('boom', $request);
+            }
+
+            return new Response(200, [], 'ok');
+        };
+
+        $client = new RetryingClient($inner, maxRetries: 1);
+        $response = $client->sendRequest(new Request('POST', 'https://example.com', [], 'payload=1'));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['payload=1', 'payload=1'], $bodies);
+    }
+
     public function testNoRetryOnClientError(): void
     {
         $calls = 0;

@@ -23,6 +23,11 @@ final class Config
             $current = $current[$segment];
         }
 
+        // 配置模板中的空串（如 endpoint => ''）视为未设置，回退到内置默认值
+        if ($current === '' && $default !== null && $default !== '') {
+            return $default;
+        }
+
         return $current;
     }
 

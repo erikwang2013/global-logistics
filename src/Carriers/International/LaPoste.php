@@ -39,7 +39,7 @@ final class LaPoste implements CarrierInterface
 
     public function queryTrack(string $trackingNo, array $options = []): Tracking
     {
-        $request = new \GuzzleHttp\Psr7\Request('GET', str_replace('{trackingNo}', urlencode($trackingNo), self::ENDPOINT) . '?' . http_build_query([
+        $request = new \GuzzleHttp\Psr7\Request('GET', str_replace('{trackingNo}', rawurlencode($trackingNo), self::ENDPOINT) . '?' . http_build_query([
             'lang' => (string) ($options['lang'] ?? 'fr_FR'),
         ]), [
             'X-Okapi-Key' => (string) $this->config->get('la-poste.api_key'),

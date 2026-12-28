@@ -48,7 +48,7 @@ final class Correios implements CarrierInterface
 
     public function queryTrack(string $trackingNo, array $options = []): Tracking
     {
-        $request = new \GuzzleHttp\Psr7\Request('GET', str_replace('{trackingNo}', urlencode($trackingNo), self::ENDPOINT) . '?' . http_build_query([
+        $request = new \GuzzleHttp\Psr7\Request('GET', str_replace('{trackingNo}', rawurlencode($trackingNo), self::ENDPOINT) . '?' . http_build_query([
             'resultado' => 'T',
         ]), [
             'Authorization' => 'Bearer ' . $this->token(),
