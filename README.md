@@ -242,8 +242,7 @@ global-logistics/
 │   ├── params.php             # Yii 3：params 组默认值（引用 logistics.php）
 │   └── bootstrap.php          # Yii 3：bootstrap 组回调，启动时注入配置
 ├── docs/
-│   ├── images/                # 架构图 / 设计时序图
-│   └── superpowers/           # 设计规格与实施计划
+│   └── images/                # 架构图 / 设计时序图
 ├── tests/
 │   ├── Carriers/              # 209 家承运商测试套件
 │   ├── Unit/                  # 检测器、注册表冒烟等
