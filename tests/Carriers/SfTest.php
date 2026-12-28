@@ -8,6 +8,7 @@ use GlobalLogistics\Carriers\Domestic\Sf;
 use GlobalLogistics\Config;
 use GlobalLogistics\Exceptions\AuthException;
 use GlobalLogistics\Exceptions\LogisticsException;
+use GlobalLogistics\Exceptions\TrackingNotFoundException;
 use GlobalLogistics\Support\TrackStatus;
 use GlobalLogistics\Tests\Support\FakeHttpClient;
 use GuzzleHttp\Psr7\Request;
@@ -124,5 +125,49 @@ final class SfTest extends TestCase
 
         $this->expectException(AuthException::class);
         $sf->subscribe('https://example.com/callback', ['tracking_no' => 'SF1234567890']);
+    }
+
+    public function testHttpErrorStatusesMapped(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(401, [], 'unauthorized');
+        $adapter = new Sf(new Config(['sf' => ['partner_id' => 'test-partner', 'checkword' => 'test-checkword']]), $http);
+
+        try {
+            $adapter->queryTrack('SF1234567890');
+            $this->fail('expected AuthException');
+        } catch (AuthException $e) {
+            $this->assertStringContainsString('[SF 401] 认证失败', $e->getMessage());
+        }
+
+        $http->handler = fn (Request $request) => new Response(502, [], 'bad gateway');
+
+        try {
+            $adapter->queryTrack('SF1234567890');
+            $this->fail('expected LogisticsException');
+        } catch (LogisticsException $e) {
+            $this->assertStringContainsString('[SF 502] 接口错误', $e->getMessage());
+        }
+    }
+
+    public function testMalformedRouteListThrowsTrackingNotFound(): void
+    {
+        foreach (['oops', ['oops']] as $routes) {
+            $http = new FakeHttpClient();
+            $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+                json_encode(['success' => true, 'msgData' => ['waybillRouteInfoList' => [['waybillRouteInfo' => $routes]]]]));
+
+            $sf = new Sf(
+                new Config(['sf' => ['partner_id' => 'test-partner', 'checkword' => 'test-checkword']]),
+                $http,
+            );
+
+            try {
+                $sf->queryTrack('SF1234567890');
+                $this->fail('expected TrackingNotFoundException');
+            } catch (TrackingNotFoundException $e) {
+                $this->assertSame('SF1234567890', $e->getMessage());
+            }
+        }
     }
 }

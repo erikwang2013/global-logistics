@@ -173,4 +173,15 @@ final class KerryTest extends TestCase
             $this->assertStringContainsString('待实现', $e->getMessage());
         }
     }
+
+    public function testQueryTrackRejectsEmptyAccessToken(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'], '{"accessToken":""}');
+
+        $this->expectException(AuthException::class);
+        $this->expectExceptionMessage('[KERRY] token 获取失败（响应解析失败）');
+
+        $this->makeAdapter($http)->queryTrack('KK0123456789TH');
+    }
 }

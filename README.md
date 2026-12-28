@@ -14,7 +14,7 @@
 | 单号自动识别规则 | 187 条（顺序敏感，优先命中） |
 | 国际覆盖 | 四大快递（DHL / FedEx / UPS / USPS）+ 各国邮政 S10（欧洲、拉美加勒比、非洲中东、亚太四区域） |
 | 统一状态语义 | `TrackStatus` 7 种（含异常 / 退回） |
-| 测试 | 1680 个用例 / 6294 断言，全绿 |
+| 测试 | 1703 个用例 / 6342 断言，全绿 |
 | 环境 | PHP 8.2+、PSR-4 / PSR-18，无框架绑定，Laravel / ThinkPHP / Hyperf / Webman / Yii 2 / Yii 3 即装即用 |
 
 ## 项目说明
@@ -125,7 +125,7 @@ Logistics::configure([
 | `ebusiness_id` + `app_key` | 快递鸟接口 | `lht`、`rrs`、`sure`、`xf` 及各家快运 |
 | `client_id` + `client_secret` | OAuth2 客户端凭据（token 自动获取与刷新） | `dhl`、`fedex`、`ups`、`royal-mail`、`swiss-post`、`yodel` |
 | `user_id` / `api_key` / `key` | 各家分配的账号或密钥 | `usps`、`postnl`、`gls`、`saudi-post` 等 |
-| `endpoint` | 自定义 API 端点（可选，留空 '' 使用内置官方地址） | 支持各家 |
+| `endpoint` | 自定义 API 端点（可选，留空 '' 使用内置官方地址） | 部分承运商支持 |
 
 > 每个承运商需要哪些字段，以 `config/logistics.php` 中对应条目的键为准；无需密钥的承运商留空数组即可。
 

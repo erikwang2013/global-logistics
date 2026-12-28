@@ -6,6 +6,9 @@ namespace GlobalLogistics\Tests\Carriers;
 
 use GlobalLogistics\Carriers\Domestic\Yto;
 use GlobalLogistics\Config;
+use GlobalLogistics\Exceptions\AuthException;
+use GlobalLogistics\Exceptions\LogisticsException;
+use GlobalLogistics\Exceptions\TrackingNotFoundException;
 use GlobalLogistics\Support\TrackStatus;
 use GlobalLogistics\Tests\Support\FakeHttpClient;
 use GuzzleHttp\Psr7\Request;
@@ -61,5 +64,46 @@ final class YtoTest extends TestCase
         $tracking = $adapter->queryTrack('YT1234567890');
 
         $this->assertSame(TrackStatus::EXCEPTION, $tracking->status);
+    }
+
+    public function testHttpErrorStatusesMapped(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(401, [], 'unauthorized');
+        $adapter = new Yto(new Config(['yto' => ['app_key' => 'test-app-key', 'app_secret' => 'test-app-secret']]), $http);
+
+        try {
+            $adapter->queryTrack('YT1234567890');
+            $this->fail('expected AuthException');
+        } catch (AuthException $e) {
+            $this->assertStringContainsString('[YTO 401] 认证失败', $e->getMessage());
+        }
+
+        $http->handler = fn (Request $request) => new Response(502, [], 'bad gateway');
+
+        try {
+            $adapter->queryTrack('YT1234567890');
+            $this->fail('expected LogisticsException');
+        } catch (LogisticsException $e) {
+            $this->assertStringContainsString('[YTO 502] 接口错误', $e->getMessage());
+        }
+    }
+
+    public function testMalformedTraceListThrowsTrackingNotFound(): void
+    {
+        foreach (['oops', ['oops']] as $traces) {
+            $http = new FakeHttpClient();
+            $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+                json_encode(['status' => '1', 'message' => 'ok', 'trace' => $traces], JSON_UNESCAPED_UNICODE));
+
+            $adapter = new Yto(new Config(['yto' => ['app_key' => 'test-app-key', 'app_secret' => 'test-app-secret']]), $http);
+
+            try {
+                $adapter->queryTrack('YT1234567890');
+                $this->fail('expected TrackingNotFoundException');
+            } catch (TrackingNotFoundException $e) {
+                $this->assertSame('YT1234567890', $e->getMessage());
+            }
+        }
     }
 }

@@ -25,7 +25,7 @@ declare(strict_types=1);
  *      签名密钥或口令（不同承运商命名不同，含义一致：请求签名/鉴权用）
  *   - client_id / client_secret / access_token / subscription_key
  *      OAuth2 / 订阅制承运商（如 DHL、FedEx、UPS、Royal Mail、Swiss Post、Yodel）
- *   - endpoint（可选）自定义 API 端点，留空 '' 则使用内置官方端点
+ *   - endpoint（可选，部分承运商支持）自定义 API 端点，留空 '' 则使用内置官方端点
  *   - 无认证承运商（如 japan-post、多数邮政）留空数组或仅填可选字段即可
  *
  * 更多说明见 README.md「使用说明 - 配置」章节。
@@ -102,7 +102,7 @@ return [
      *   - 签名/密钥认证：各家分配的 api_key、user_id、password 等字段
      *   - 无认证公开 API：多数邮政（japan-post、turkey-post、israel-post、
      *     egypt-post、south-african-post 等），留空数组或仅填可选字段即可
-     * endpoint 均为可选字段：留空 '' 使用内置官方端点，可覆盖为代理地址。
+     * endpoint 为可选字段（部分承运商支持）：留空 '' 使用内置官方端点，可覆盖为代理地址。
      */
     // 国际（OAuth2、签名认证或无认证公开 API）
     'dhl' => ['client_id' => '', 'client_secret' => ''],

@@ -57,6 +57,15 @@ final class Usps implements CarrierInterface
 
         $response = $this->http->sendRequest($request);
 
+        $status = $response->getStatusCode();
+
+        if ($status === 401 || $status === 403) {
+            throw new AuthException(sprintf('[USPS %s] 认证失败', $status));
+        }
+        if ($status >= 400) {
+            throw new LogisticsException(sprintf('[USPS %s] 接口错误', $status));
+        }
+
         $parsed = @simplexml_load_string((string) $response->getBody(), options: LIBXML_NONET);
         if ($parsed === false) {
             throw new LogisticsException('[USPS] 响应解析失败');

@@ -131,4 +131,27 @@ final class YdTest extends TestCase
 
         $this->assertSame(TrackStatus::EXCEPTION, $tracking->status);
     }
+
+    public function testHttpErrorStatusesMapped(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(401, [], 'unauthorized');
+        $adapter = new Yd(new Config(['yd' => ['app_key' => 'test-app-key', 'app_secret' => 'test-app-secret']]), $http);
+
+        try {
+            $adapter->queryTrack('YD1234567890');
+            $this->fail('expected AuthException');
+        } catch (AuthException $e) {
+            $this->assertStringContainsString('[YD 401] 认证失败', $e->getMessage());
+        }
+
+        $http->handler = fn (Request $request) => new Response(502, [], 'bad gateway');
+
+        try {
+            $adapter->queryTrack('YD1234567890');
+            $this->fail('expected LogisticsException');
+        } catch (LogisticsException $e) {
+            $this->assertStringContainsString('[YD 502] 接口错误', $e->getMessage());
+        }
+    }
 }

@@ -51,14 +51,22 @@ final class Sf implements CarrierInterface
         }
 
         $routeList = $data['msgData']['waybillRouteInfoList'][0]['waybillRouteInfo'] ?? [];
-        if ($routeList === []) {
+        if (!is_array($routeList) || $routeList === []) {
             throw new TrackingNotFoundException($trackingNo);
         }
 
         // 路由轨迹按时间升序返回，末条为最新（不同承运商顺序可能不同，复制模板时需核对）
-        $events = array_map(fn (array $row): TrackingEvent => $this->mapEvent($row), $routeList);
+        $events = [];
+        foreach ($routeList as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $events[] = $this->mapEvent($row);
+        }
+        if ($events === []) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
         $latest = $events[count($events) - 1];
-        $lastRaw = $routeList[count($routeList) - 1];
 
         return new Tracking(
             carrierCode: 'sf',
@@ -67,7 +75,7 @@ final class Sf implements CarrierInterface
             events: $events,
             deliveredAt: $latest->status === TrackStatus::DELIVERED ? $latest->occurredAt : null,
             latestDescription: $latest->description,
-            rawStatus: (string) ($lastRaw['opcode'] ?? ''),
+            rawStatus: (string) ($latest->raw['opcode'] ?? ''),
             raw: $data,
         );
     }
@@ -117,7 +125,17 @@ final class Sf implements CarrierInterface
             'Content-Type' => 'application/json',
         ], $body);
 
-        return $this->http->sendRequest($request);
+        $response = $this->http->sendRequest($request);
+        $status = $response->getStatusCode();
+
+        if ($status === 401 || $status === 403) {
+            throw new AuthException(sprintf('[SF %s] 认证失败', $status));
+        }
+        if ($status >= 400) {
+            throw new LogisticsException(sprintf('[SF %s] 接口错误', $status));
+        }
+
+        return $response;
     }
 
     /** @param array<string, mixed> $row */

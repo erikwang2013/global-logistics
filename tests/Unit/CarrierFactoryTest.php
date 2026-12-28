@@ -49,8 +49,12 @@ final class CarrierFactoryTest extends TestCase
         $registry = ['domestic' => ['fake' => FakeCarrier::class]];
         $factory = new CarrierFactory(new Config([]), new FakeHttpClient(), $registry);
 
-        $this->expectException(CarrierNotFoundException::class);
-        $factory->create(Channel::International, 'fake');
+        try {
+            $factory->create(Channel::International, 'fake');
+            $this->fail('Expected CarrierNotFoundException to be thrown');
+        } catch (CarrierNotFoundException $e) {
+            $this->assertStringContainsString('属于 domestic 通道，不在 international 通道', $e->getMessage());
+        }
     }
 }
 

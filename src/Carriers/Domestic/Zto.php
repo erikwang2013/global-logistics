@@ -50,6 +50,16 @@ final class Zto implements CarrierInterface
         ], $body);
 
         $response = $this->http->sendRequest($request);
+
+        $status = $response->getStatusCode();
+
+        if ($status === 401 || $status === 403) {
+            throw new AuthException(sprintf('[ZTO %s] 认证失败', $status));
+        }
+        if ($status >= 400) {
+            throw new LogisticsException(sprintf('[ZTO %s] 接口错误', $status));
+        }
+
         $result = json_decode((string) $response->getBody(), true);
 
         if (!is_array($result)) {
@@ -62,12 +72,21 @@ final class Zto implements CarrierInterface
         }
 
         $traces = $result['data']['traces'] ?? [];
-        if ($traces === []) {
+        if (!is_array($traces) || $traces === []) {
             throw new TrackingNotFoundException($trackingNo);
         }
 
         // 轨迹按时间升序返回，末条为最新（不同承运商顺序可能不同，复制模板时需核对）
-        $events = array_map(fn (array $row): TrackingEvent => $this->mapEvent($row), $traces);
+        $events = [];
+        foreach ($traces as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $events[] = $this->mapEvent($row);
+        }
+        if ($events === []) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
         $latest = $events[count($events) - 1];
 
         return new Tracking(
@@ -77,7 +96,7 @@ final class Zto implements CarrierInterface
             events: $events,
             deliveredAt: $latest->status === TrackStatus::DELIVERED ? $latest->occurredAt : null,
             latestDescription: $latest->description,
-            rawStatus: (string) ($traces[count($traces) - 1]['status'] ?? ''),
+            rawStatus: (string) ($latest->raw['status'] ?? ''),
             raw: $result,
         );
     }

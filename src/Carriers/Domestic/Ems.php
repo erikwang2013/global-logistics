@@ -50,6 +50,16 @@ final class Ems implements CarrierInterface
         ], $body);
 
         $response = $this->http->sendRequest($request);
+
+        $status = $response->getStatusCode();
+
+        if ($status === 401 || $status === 403) {
+            throw new AuthException(sprintf('[EMS %s] 认证失败', $status));
+        }
+        if ($status >= 400) {
+            throw new LogisticsException(sprintf('[EMS %s] 接口错误', $status));
+        }
+
         $result = json_decode((string) $response->getBody(), true);
 
         if (!is_array($result)) {

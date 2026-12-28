@@ -41,7 +41,7 @@ final class SwissPost implements CarrierInterface
 
     public function queryTrack(string $trackingNo, array $options = []): Tracking
     {
-        $request = new \GuzzleHttp\Psr7\Request('GET', str_replace('{parcelCode}', urlencode($trackingNo), self::ENDPOINT) . '?' . http_build_query([
+        $request = new \GuzzleHttp\Psr7\Request('GET', str_replace('{parcelCode}', rawurlencode($trackingNo), self::ENDPOINT) . '?' . http_build_query([
             'language' => (string) $this->config->get('swiss-post.language', 'en'),
         ]), [
             'Authorization' => 'Bearer ' . $this->token(),
@@ -260,7 +260,7 @@ final class SwissPost implements CarrierInterface
         }
 
         $body = json_decode((string) $response->getBody(), true);
-        if (!is_array($body) || !isset($body['access_token']) || !is_string($body['access_token'])) {
+        if (!is_array($body) || !isset($body['access_token']) || !is_string($body['access_token']) || $body['access_token'] === '') {
             throw new AuthException('[SWISS-POST] OAuth token 响应解析失败');
         }
 

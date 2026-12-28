@@ -142,4 +142,38 @@ final class SwissPostTest extends TestCase
             $this->assertStringContainsString('SWISS-POST subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testQueryTrackPercentEncodesTrackingNumberInPath(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = function (Request $request) {
+            if ($request->getUri()->getPath() === '/OAuth/token') {
+                return new Response(200, ['Content-Type' => 'application/json'], '{"access_token":"tok-swiss","expires_in":3600}');
+            }
+
+            $this->assertSame(
+                '/track/v1/parcels/' . rawurlencode('XX 123/456+CH'),
+                $request->getUri()->getPath(),
+            );
+
+            return new Response(200, ['Content-Type' => 'application/json'],
+                file_get_contents(__DIR__ . '/../fixtures/swiss-post/track.json'));
+        };
+
+        $adapter = $this->makeAdapter($http);
+        $tracking = $adapter->queryTrack('XX 123/456+CH');
+
+        $this->assertSame('XX 123/456+CH', $tracking->trackingNo);
+    }
+
+    public function testQueryTrackRejectsEmptyAccessToken(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'], '{"access_token":""}');
+
+        $this->expectException(AuthException::class);
+        $this->expectExceptionMessage('[SWISS-POST] OAuth token 响应解析失败');
+
+        $this->makeAdapter($http)->queryTrack('XX123456789CH');
+    }
 }

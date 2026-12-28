@@ -154,4 +154,27 @@ final class EmsTest extends TestCase
             $this->assertStringContainsString('待实现', $e->getMessage());
         }
     }
+
+    public function testHttpErrorStatusesMapped(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(401, [], 'unauthorized');
+        $adapter = new Ems(new Config(['ems' => ['app_id' => 'test-app-id']]), $http);
+
+        try {
+            $adapter->queryTrack('EA123456789CN');
+            $this->fail('expected AuthException');
+        } catch (AuthException $e) {
+            $this->assertStringContainsString('[EMS 401] 认证失败', $e->getMessage());
+        }
+
+        $http->handler = fn (Request $request) => new Response(502, [], 'bad gateway');
+
+        try {
+            $adapter->queryTrack('EA123456789CN');
+            $this->fail('expected LogisticsException');
+        } catch (LogisticsException $e) {
+            $this->assertStringContainsString('[EMS 502] 接口错误', $e->getMessage());
+        }
+    }
 }

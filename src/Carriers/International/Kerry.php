@@ -152,7 +152,7 @@ final class Kerry implements CarrierInterface
         }
 
         $result = json_decode((string) $response->getBody(), true);
-        if (!is_array($result) || !isset($result['accessToken']) || !is_string($result['accessToken'])) {
+        if (!is_array($result) || !isset($result['accessToken']) || !is_string($result['accessToken']) || $result['accessToken'] === '') {
             throw new AuthException('[KERRY] token 获取失败（响应解析失败）');
         }
 

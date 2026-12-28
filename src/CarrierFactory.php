@@ -23,12 +23,21 @@ final class CarrierFactory
     {
         $class = $this->registry[$channel->value][$carrierCode] ?? null;
         if ($class === null) {
-            throw new CarrierNotFoundException(
-                $carrierCode,
-                $this->isDetectable($carrierCode)
-                    ? sprintf('承运商 %s 已检测到但未注册（通道：%s）', $carrierCode, $channel->value)
-                    : null,
-            );
+            $otherChannel = null;
+            foreach ($this->registry as $channelName => $carriers) {
+                if ($channelName !== $channel->value && isset($carriers[$carrierCode])) {
+                    $otherChannel = $channelName;
+                    break;
+                }
+            }
+            $message = null;
+            if ($otherChannel !== null) {
+                $message = sprintf('承运商 %s 属于 %s 通道，不在 %s 通道', $carrierCode, $otherChannel, $channel->value);
+            } elseif ($this->isDetectable($carrierCode)) {
+                $message = sprintf('承运商 %s 已检测到但未注册（通道：%s）', $carrierCode, $channel->value);
+            }
+
+            throw new CarrierNotFoundException($carrierCode, $message);
         }
 
         return new $class($this->config, $this->http);

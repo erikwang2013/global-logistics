@@ -332,4 +332,51 @@ final class OAuthTokenClientTest extends TestCase
             $this->assertSame('https://api.example.com/oauth/token', (string) $e->getRequest()->getUri());
         }
     }
+
+    public function testRedactsUnquotedCredentialsInTokenErrorBody(): void
+    {
+        $inner = new FakeHttpClient();
+        $inner->handler = fn () => new Response(
+            400,
+            ['Content-Type' => 'text/plain'],
+            'grant_type=client_credentials&client_id=cid&client_secret=top-secret-value',
+        );
+
+        $client = new OAuthTokenClient(
+            $inner,
+            'https://api.example.com/oauth/token',
+            ['client_id' => 'cid', 'client_secret' => 'cs'],
+        );
+
+        try {
+            $client->sendRequest(new Request('GET', 'https://api.example.com/track'));
+            $this->fail('Expected AuthException to be thrown');
+        } catch (AuthException $e) {
+            $this->assertStringContainsString('HTTP 400', $e->getMessage());
+            $this->assertStringContainsString('***', $e->getMessage());
+            $this->assertStringNotContainsString('top-secret-value', $e->getMessage());
+            $this->assertStringNotContainsString('client_secret', $e->getMessage());
+        }
+    }
+
+    public function testRejectsEmptyAccessToken(): void
+    {
+        $inner = new FakeHttpClient();
+        $inner->handler = fn () => new Response(
+            200,
+            ['Content-Type' => 'application/json'],
+            '{"access_token":"","expires_in":3600}',
+        );
+
+        $client = new OAuthTokenClient(
+            $inner,
+            'https://api.example.com/oauth/token',
+            ['client_id' => 'cid', 'client_secret' => 'cs'],
+        );
+
+        $this->expectException(AuthException::class);
+        $this->expectExceptionMessage('OAuth token 获取失败（HTTP 200）');
+
+        $client->sendRequest(new Request('GET', 'https://api.example.com/track'));
+    }
 }

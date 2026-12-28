@@ -156,4 +156,17 @@ final class SloveniaPostTest extends TestCase
             $this->assertSame('slovenia-post subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testDottedDateIsNotTruncatedAsMicroseconds(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode(['Data' => [['Parcels' => [['PackageStatus' => 'Dostavljeno', 'Events' => [['EventDateTime' => '14.08.2026', 'EventText' => 'Dostavljeno', 'EventCode' => 'DOST']]]]]]], JSON_UNESCAPED_UNICODE));
+
+        $adapter = new SloveniaPost(new Config([]), $http);
+        $tracking = $adapter->queryTrack('RR123456789SI');
+
+        $this->assertNotNull($tracking->events[0]->occurredAt);
+        $this->assertSame('2026-08-14', $tracking->events[0]->occurredAt->format('Y-m-d'));
+    }
 }
