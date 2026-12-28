@@ -51,11 +51,12 @@ final class Rrs implements CarrierInterface
         $keyValue = (string) $this->config->get('rrs.key_value');
         $source = (string) $this->config->get('rrs.source', '');
 
-        $content = '<Code><expno>' . $trackingNo . '</expno></Code>';
+        $escapedTrackingNo = htmlspecialchars($trackingNo, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $content = '<Code><expno>' . $escapedTrackingNo . '</expno></Code>';
         $sign = base64_encode(md5($content . $keyValue, true));
 
         $body = http_build_query([
-            'notifyid' => (string) $this->config->get('rrs.notifyid', uniqid('rrs', true)),
+            'notifyid' => (string) $this->config->get('rrs.notifyid', 'rrs-' . bin2hex(random_bytes(8))),
             'notifytime' => date('Y-m-d H:i:s'),
             'butype' => 'rrs_statusback',
             'source' => $source,
@@ -128,7 +129,7 @@ final class Rrs implements CarrierInterface
     private function mapEvent(\SimpleXMLElement $node): TrackingEvent
     {
         $description = trim((string) $node->nodemes);
-        $occurredAt = $this->parseTime(trim((string) $node->operdate) . ' ' . trim((string) $node->opertime));
+        $occurredAt = $this->parseTime(trim(trim((string) $node->operdate) . ' ' . trim((string) $node->opertime)));
 
         $status = TrackStatus::UNKNOWN;
         foreach (self::STATUS_MAP as $keywords => $mapped) {
@@ -162,7 +163,7 @@ final class Rrs implements CarrierInterface
             return null;
         }
 
-        foreach (['Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d'] as $format) {
+        foreach (['Y-m-d H:i:s', 'Y-m-d H:i', '!Y-m-d'] as $format) {
             $date = \DateTimeImmutable::createFromFormat($format, $value);
             if ($date !== false) {
                 return $date;

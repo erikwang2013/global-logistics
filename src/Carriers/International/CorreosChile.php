@@ -71,7 +71,7 @@ final class CorreosChile implements CarrierInterface
         if ($token !== '') {
             $headers['Authorization'] = 'token ' . $token;
         }
-        $request = new \GuzzleHttp\Psr7\Request('GET', $endpoint . $trackingNo, $headers);
+        $request = new \GuzzleHttp\Psr7\Request('GET', $endpoint . rawurlencode($trackingNo), $headers);
 
         $response = $this->http->sendRequest($request);
         $status = $response->getStatusCode();

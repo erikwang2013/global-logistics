@@ -51,6 +51,23 @@ final class CorreosChileTest extends TestCase
         $this->assertSame('006', $tracking->rawStatus);
     }
 
+    public function testTrackingNoIsRawUrlEncodedInPath(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = function (Request $request) {
+            $this->assertSame(
+                'https://apib2bv2.correos.cl:8443/trazabilidad/880%2000%2F108638',
+                (string) $request->getUri()
+            );
+
+            return new Response(200, ['Content-Type' => 'application/json'],
+                file_get_contents(__DIR__ . '/../fixtures/correos-chile/track.json'));
+        };
+
+        $adapter = new CorreosChile(new Config(['correos-chile' => ['token' => 'test-key']]), $http);
+        $adapter->queryTrack('880 00/108638');
+    }
+
     public function testDescendingTracesAreReversed(): void
     {
         $http = new FakeHttpClient();

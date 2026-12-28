@@ -46,6 +46,26 @@ final class ChunghwaPostTest extends TestCase
         $this->assertSame('11', $tracking->rawStatus);
     }
 
+    public function testDateOnlyDeliveryDateUsesMidnight(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode([
+                'STATUS' => '11',
+                'MAILNO' => 'RA123456789TW',
+                'TRACKINFO' => '已投遞成功',
+                'MAILTYPE' => '國際掛號郵件',
+                'DELIVERYDATE' => '2026/08/15',
+                'LOCATIONNAME' => '臺北',
+            ], JSON_UNESCAPED_UNICODE));
+
+        $adapter = new ChunghwaPost(new Config([]), $http);
+
+        $tracking = $adapter->queryTrack('RA123456789TW');
+
+        $this->assertSame('2026-08-15 00:00:00', $tracking->events[0]->occurredAt?->format('Y-m-d H:i:s'));
+    }
+
     public function testQueryTrackFallsBackToReceiveTime(): void
     {
         // 适配器仅返回最新一笔状态（无轨迹时间线、无降序反转语义）；

@@ -47,6 +47,20 @@ final class InPostTest extends TestCase
         $this->assertSame('delivered', $tracking->rawStatus);
     }
 
+    public function testEmptyEndpointConfigFallsBackToBuiltinEndpoint(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = function (Request $request) {
+            $this->assertSame('https://api-shipx-pl.easypack24.net/v1/tracking/632085946340007012341234', (string) $request->getUri());
+
+            return new Response(200, ['Content-Type' => 'application/json'],
+                file_get_contents(__DIR__ . '/../fixtures/inpost/track.json'));
+        };
+
+        $adapter = new InPost(new Config(['inpost' => ['endpoint' => '']]), $http);
+        $adapter->queryTrack('632085946340007012341234');
+    }
+
     public function testDescendingTracesAreReversed(): void
     {
         $http = new FakeHttpClient();
@@ -75,6 +89,22 @@ final class InPostTest extends TestCase
 
         $this->assertSame('2026-08-12 09:00:00', $tracking->events[0]->occurredAt->format('Y-m-d H:i:s'));
         $this->assertSame(TrackStatus::DELIVERED, $tracking->events[1]->status);
+    }
+
+    public function testDateOnlyEventUsesMidnight(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode([
+                'status' => 'delivered',
+                'tracking_details' => [
+                    ['status' => 'DOR', 'origin_status' => 'delivered', 'agency' => 'Poznań', 'datetime' => '2026-08-14'],
+                ],
+            ], JSON_UNESCAPED_UNICODE));
+
+        $tracking = (new InPost(new Config([]), $http))->queryTrack('632085946340007012341234');
+
+        $this->assertSame('2026-08-14 00:00:00', $tracking->events[0]->occurredAt?->format('Y-m-d H:i:s'));
     }
 
     public function testEmptyTracesThrowsTrackingNotFoundException(): void

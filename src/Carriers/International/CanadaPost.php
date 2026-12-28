@@ -41,7 +41,7 @@ final class CanadaPost implements CarrierInterface
 
     public function queryTrack(string $trackingNo, array $options = []): Tracking
     {
-        $request = new \GuzzleHttp\Psr7\Request('GET', str_replace('{trackingNo}', urlencode($trackingNo), self::ENDPOINT), [
+        $request = new \GuzzleHttp\Psr7\Request('GET', str_replace('{trackingNo}', rawurlencode($trackingNo), self::ENDPOINT), [
             'Authorization' => 'Basic ' . base64_encode(
                 (string) $this->config->get('canada-post.customer_number') . ':' . (string) $this->config->get('canada-post.api_key'),
             ),

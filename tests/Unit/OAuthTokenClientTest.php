@@ -131,6 +131,59 @@ final class OAuthTokenClientTest extends TestCase
         $this->assertSame(2, $trackedCalls);
     }
 
+    public function test401RetryRewindsRequestBody(): void
+    {
+        $trackedCalls = 0;
+        $bodies = [];
+        $authHeaders = [];
+        $inner = new FakeHttpClient();
+        $inner->handler = function (Request $request) use (&$trackedCalls, &$bodies, &$authHeaders) {
+            if ($request->getUri()->getPath() === '/oauth/token') {
+                return new Response(200, ['Content-Type' => 'application/json'],
+                    '{"access_token":"tok-' . (count($bodies) + 1) . '","expires_in":3600}');
+            }
+
+            $trackedCalls++;
+            $bodies[] = $request->getBody()->getContents();
+            $authHeaders[] = $request->getHeaderLine('Authorization');
+
+            return $trackedCalls === 1 ? new Response(401, [], 'unauthorized') : new Response(200, [], 'ok');
+        };
+
+        $client = new OAuthTokenClient(
+            $inner,
+            'https://api.example.com/oauth/token',
+            ['client_id' => 'cid', 'client_secret' => 'cs'],
+        );
+
+        $response = $client->sendRequest(new Request('POST', 'https://api.example.com/track', [], 'payload=1'));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['payload=1', 'payload=1'], $bodies);
+        $this->assertSame(['Bearer tok-1', 'Bearer tok-2'], $authHeaders);
+    }
+
+    public function testTruncatesLongTokenErrorBodyWithInvalidUtf8(): void
+    {
+        $inner = new FakeHttpClient();
+        $inner->handler = fn () => new Response(500, ['Content-Type' => 'text/plain'], str_repeat('x', 400) . "\xC3\x28");
+
+        $client = new OAuthTokenClient(
+            $inner,
+            'https://api.example.com/oauth/token',
+            ['client_id' => 'cid', 'client_secret' => 'cs'],
+        );
+
+        try {
+            $client->sendRequest(new Request('GET', 'https://api.example.com/track'));
+            $this->fail('Expected AuthException to be thrown');
+        } catch (AuthException $e) {
+            $this->assertStringContainsString('HTTP 500', $e->getMessage());
+            $this->assertStringEndsWith('...', $e->getMessage());
+            $this->assertLessThan(250, strlen($e->getMessage()));
+        }
+    }
+
     public function testThrowsAuthExceptionWhenTokenEndpointFails(): void
     {
         $inner = new FakeHttpClient();

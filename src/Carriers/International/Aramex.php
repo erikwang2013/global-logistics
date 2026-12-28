@@ -148,7 +148,7 @@ final class Aramex implements CarrierInterface
             return null;
         }
         $raw = is_string($time) && $time !== '' ? $date . ' ' . $time : $date;
-        foreach (['Y-m-d H:i:s', 'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s', 'Y-m-d'] as $format) {
+        foreach (['Y-m-d H:i:s', 'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s', '!Y-m-d'] as $format) {
             $dt = \DateTimeImmutable::createFromFormat($format, $raw);
             if ($dt !== false) {
                 return $dt;

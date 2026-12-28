@@ -24,6 +24,16 @@ final class ConfigTest extends TestCase
         $this->assertSame('fallback', $config->get('nope', 'fallback'));
     }
 
+    public function testEmptyStringFallsBackToDefault(): void
+    {
+        $config = new Config(['inpost' => ['endpoint' => '']]);
+
+        $this->assertSame('https://builtin', $config->get('inpost.endpoint', 'https://builtin'));
+        $this->assertSame('', $config->get('inpost.endpoint'));
+        $this->assertSame('', $config->get('inpost.endpoint', ''));
+        $this->assertSame('', $config->get('inpost.endpoint', null));
+    }
+
     public function testAll(): void
     {
         $config = new Config(['a' => 1]);

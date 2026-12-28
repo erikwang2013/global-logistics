@@ -33,7 +33,7 @@ final class AustraliaPost implements CarrierInterface
 
     public function queryTrack(string $trackingNo, array $options = []): Tracking
     {
-        $request = new \GuzzleHttp\Psr7\Request('GET', str_replace('{trackingNo}', urlencode($trackingNo), self::ENDPOINT), [
+        $request = new \GuzzleHttp\Psr7\Request('GET', str_replace('{trackingNo}', rawurlencode($trackingNo), self::ENDPOINT), [
             'AUSPOST-AUTH-APIKEY' => (string) $this->config->get('australia-post.api_key'),
         ]);
 

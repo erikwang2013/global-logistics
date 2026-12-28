@@ -55,6 +55,17 @@ final class WebmanInstallTest extends TestCase
         $this->assertFileExists($this->pluginConfigFile());
     }
 
+    public function testInstallThrowsWhenCopyFails(): void
+    {
+        $target = $this->pluginConfigFile();
+        mkdir($target, 0777, true);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('无法复制插件配置文件');
+
+        Install::install();
+    }
+
     private function pluginConfigFile(): string
     {
         return $this->projectRoot . '/config/plugin/erikwang2013/global-logistics/app.php';

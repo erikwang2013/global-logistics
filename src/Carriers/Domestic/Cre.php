@@ -154,7 +154,7 @@ final class Cre implements CarrierInterface
             return null;
         }
 
-        foreach (['Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d', 'Y/m/d H:i:s'] as $format) {
+        foreach (['Y-m-d H:i:s', 'Y-m-d H:i', '!Y-m-d', 'Y/m/d H:i:s'] as $format) {
             $date = \DateTimeImmutable::createFromFormat($format, $value);
             if ($date !== false) {
                 return $date;

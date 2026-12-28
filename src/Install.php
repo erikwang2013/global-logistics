@@ -41,7 +41,9 @@ final class Install
         if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
             throw new \RuntimeException(sprintf('[global-logistics] 无法创建插件配置目录：%s', $dir));
         }
-        copy(self::SOURCE_CONFIG, $dir . '/app.php');
+        if (!@copy(self::SOURCE_CONFIG, $dir . '/app.php')) {
+            throw new \RuntimeException(sprintf('[global-logistics] 无法复制插件配置文件：%s', $dir . '/app.php'));
+        }
     }
 
     /** composer 钩子运行时 webman helpers 已加载（base_path 可用）；PHPUnit 环境回退到 getcwd() */
@@ -52,7 +54,11 @@ final class Install
 
     private static function removeDir(string $dir): void
     {
-        foreach (scandir($dir) as $item) {
+        $items = scandir($dir);
+        if ($items === false) {
+            return;
+        }
+        foreach ($items as $item) {
             if ($item === '.' || $item === '..') {
                 continue;
             }

@@ -49,6 +49,23 @@ final class MoldovaPostTest extends TestCase
         $this->assertSame('2026-08-15 00:00:00', $tracking->deliveredAt->format('Y-m-d H:i:s'));
     }
 
+    public function testTrackingNoIsRawUrlEncodedInPath(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = function (Request $request) {
+            $this->assertSame(
+                'https://www.posta.md/en/track-trace/mailing/RR%20123%2F456',
+                (string) $request->getUri()
+            );
+
+            return new Response(200, ['Content-Type' => 'text/html'],
+                file_get_contents(__DIR__ . '/../fixtures/moldova-post/track.json'));
+        };
+
+        $adapter = new MoldovaPost(new Config([]), $http);
+        $adapter->queryTrack('RR 123/456');
+    }
+
     public function testDescendingTracesAreReversed(): void
     {
         $http = new FakeHttpClient();

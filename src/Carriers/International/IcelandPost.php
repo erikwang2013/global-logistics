@@ -56,7 +56,7 @@ final class IcelandPost implements CarrierInterface
         if ($key !== '') {
             $headers['X-Api-Key'] = $key;
         }
-        $request = new \GuzzleHttp\Psr7\Request('GET', str_replace('{trackingNo}', urlencode($trackingNo), $endpoint), $headers);
+        $request = new \GuzzleHttp\Psr7\Request('GET', str_replace('{trackingNo}', rawurlencode($trackingNo), $endpoint), $headers);
 
         $response = $this->http->sendRequest($request);
         $status = $response->getStatusCode();

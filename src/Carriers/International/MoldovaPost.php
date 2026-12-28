@@ -52,7 +52,7 @@ final class MoldovaPost implements CarrierInterface
 
     public function queryTrack(string $trackingNo, array $options = []): Tracking
     {
-        $endpoint = str_replace('{trackingNo}', $trackingNo, (string) $this->config->get('moldova-post.endpoint', self::ENDPOINT));
+        $endpoint = str_replace('{trackingNo}', rawurlencode($trackingNo), (string) $this->config->get('moldova-post.endpoint', self::ENDPOINT));
         $request = new \GuzzleHttp\Psr7\Request('GET', $endpoint, [
             'Accept' => 'text/html, application/json',
         ]);
