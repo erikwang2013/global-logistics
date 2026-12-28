@@ -84,7 +84,7 @@ final class OAuthTokenClient implements ClientInterface
         }
 
         $body = json_decode($raw, true);
-        if (!is_array($body) || !isset($body['access_token']) || !is_string($body['access_token'])) {
+        if (!is_array($body) || !isset($body['access_token']) || !is_string($body['access_token']) || $body['access_token'] === '') {
             throw new AuthException(sprintf(
                 'OAuth token 获取失败（HTTP %d）：%s',
                 $response->getStatusCode(),
@@ -111,7 +111,7 @@ final class OAuthTokenClient implements ClientInterface
         $display = strlen($raw) > strlen($truncated) ? $truncated . '...' : $truncated;
 
         return preg_replace(
-            '/("?(?:client_secret|access_token|refresh_token|token)"?\s*[:=]\s*"[^"]*")/i',
+            '/(["\']?(?:client_secret|access_token|refresh_token|token)["\']?\s*[:=]\s*)(?:"[^"]*"|\'[^\']*\'|[^\s&,;}]+)/i',
             '***',
             $display,
         ) ?? $display;

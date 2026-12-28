@@ -148,4 +148,17 @@ final class IcelandPostTest extends TestCase
             $this->assertSame('iceland-post subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testDottedDateIsNotTruncatedAsMicroseconds(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode(['data' => ['status' => 'Afhent', 'events' => [['dateTime' => '14.08.2026', 'event' => 'Afhent', 'place' => 'Reykjavík']]]], JSON_UNESCAPED_UNICODE));
+
+        $adapter = new IcelandPost(new Config([]), $http);
+        $tracking = $adapter->queryTrack('RR123456789IS');
+
+        $this->assertNotNull($tracking->events[0]->occurredAt);
+        $this->assertSame('2026-08-14', $tracking->events[0]->occurredAt->format('Y-m-d'));
+    }
 }

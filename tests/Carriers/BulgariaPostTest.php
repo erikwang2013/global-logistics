@@ -150,4 +150,17 @@ final class BulgariaPostTest extends TestCase
             $this->assertSame('bulgaria-post subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testDottedDateIsNotTruncatedAsMicroseconds(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode(['data' => ['status' => 'Доставено', 'events' => [['date' => '14.08.2026', 'event' => 'Доставено', 'place' => 'София']]]], JSON_UNESCAPED_UNICODE));
+
+        $adapter = new BulgariaPost(new Config([]), $http);
+        $tracking = $adapter->queryTrack('RR123456789BG');
+
+        $this->assertNotNull($tracking->events[0]->occurredAt);
+        $this->assertSame('2026-08-14', $tracking->events[0]->occurredAt->format('Y-m-d'));
+    }
 }

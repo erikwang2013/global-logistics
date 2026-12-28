@@ -166,4 +166,27 @@ final class UspsTest extends TestCase
             $this->assertStringContainsString('待实现', $e->getMessage());
         }
     }
+
+    public function testHttpErrorStatusesMapped(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(401, [], 'unauthorized');
+        $adapter = new Usps(new Config(['usps' => ['user_id' => 'test-user']]), $http);
+
+        try {
+            $adapter->queryTrack('9400111899223197448523');
+            $this->fail('expected AuthException');
+        } catch (AuthException $e) {
+            $this->assertStringContainsString('[USPS 401] 认证失败', $e->getMessage());
+        }
+
+        $http->handler = fn (Request $request) => new Response(502, [], 'bad gateway');
+
+        try {
+            $adapter->queryTrack('9400111899223197448523');
+            $this->fail('expected LogisticsException');
+        } catch (LogisticsException $e) {
+            $this->assertStringContainsString('[USPS 502] 接口错误', $e->getMessage());
+        }
+    }
 }

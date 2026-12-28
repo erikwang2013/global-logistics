@@ -145,7 +145,7 @@ final class IcelandPost implements CarrierInterface
         }
 
         // 兼容 6 位微秒小数秒（如 2023-12-18T11:20:06.123456+01:00）截断为 3 位毫秒
-        if (preg_match('/^(.*\.)(\d{4,})(.*)$/', $raw, $m)) {
+        if (str_contains($raw, 'T') && preg_match('/^(.*\.)(\d{4,})(.*)$/', $raw, $m)) {
             $raw = $m[1] . substr($m[2], 0, 3) . $m[3];
         }
 
