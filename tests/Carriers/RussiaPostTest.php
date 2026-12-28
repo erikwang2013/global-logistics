@@ -127,4 +127,18 @@ final class RussiaPostTest extends TestCase
             $this->assertStringContainsString('russia-post subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedOperationHistoryThrowsTrackingNotFoundException(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode(['operationHistory' => 'oops'], JSON_UNESCAPED_UNICODE));
+
+        try {
+            $this->adapter($http)->queryTrack('RA123456789RU');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('RA123456789RU', $e->getMessage());
+        }
+    }
 }

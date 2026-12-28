@@ -81,8 +81,12 @@ final class DeutschePost implements CarrierInterface
             throw new TrackingNotFoundException($trackingNo);
         }
 
+        if (!is_array($shipment['events'] ?? null)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
-        foreach (($shipment['events'] ?? []) as $row) {
+        foreach ($shipment['events'] as $row) {
             if (!is_array($row)) {
                 continue;
             }

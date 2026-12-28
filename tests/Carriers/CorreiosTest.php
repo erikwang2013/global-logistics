@@ -168,4 +168,32 @@ final class CorreiosTest extends TestCase
             $this->assertStringContainsString('correios subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedTraceCollectionsThrowTrackingNotFoundException(): void
+    {
+        $payloads = [
+            ['objetos' => 'oops'],
+            ['objetos' => [['codObjeto' => 'DG049186226BR', 'eventos' => 'oops']]],
+        ];
+
+        foreach ($payloads as $payload) {
+            $http = new FakeHttpClient();
+            $http->handler = function (Request $request) use ($payload) {
+                if ((string) $request->getUri() === 'https://api.correios.com.br/token/v1/autentica') {
+                    return new Response(200, ['Content-Type' => 'application/json'],
+                        '{"token":"tok-abc","expiraEm":"2026-12-31T23:59:59-03:00"}');
+                }
+
+                return new Response(200, ['Content-Type' => 'application/json'],
+                    json_encode($payload, JSON_UNESCAPED_UNICODE));
+            };
+
+            try {
+                $this->adapter($http)->queryTrack('DG049186226BR');
+                $this->fail('expected TrackingNotFoundException');
+            } catch (TrackingNotFoundException $e) {
+                $this->assertSame('DG049186226BR', $e->getMessage());
+            }
+        }
+    }
 }

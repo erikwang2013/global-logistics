@@ -153,4 +153,20 @@ final class LuxembourgPostTest extends TestCase
             $this->assertSame('luxembourg-post subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedEventListThrowsTrackingNotFoundException(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode([['trackingNumber' => 'RR123456789LU', 'events' => 'oops']], JSON_UNESCAPED_UNICODE));
+
+        $adapter = new LuxembourgPost(new Config([]), $http);
+
+        try {
+            $adapter->queryTrack('RR123456789LU');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('RR123456789LU', $e->getMessage());
+        }
+    }
 }

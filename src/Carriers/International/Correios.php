@@ -72,8 +72,13 @@ final class Correios implements CarrierInterface
 
         $this->throwForApiError($result);
 
+        $objetos = $result['objetos'] ?? [];
+        if (!is_array($objetos)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $objeto = null;
-        foreach ($result['objetos'] ?? [] as $row) {
+        foreach ($objetos as $row) {
             if (!is_array($row)) {
                 continue;
             }
@@ -86,8 +91,13 @@ final class Correios implements CarrierInterface
             throw new TrackingNotFoundException($trackingNo);
         }
 
+        $rawEvents = $objeto['eventos'] ?? [];
+        if (!is_array($rawEvents)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
-        foreach ($objeto['eventos'] ?? [] as $row) {
+        foreach ($rawEvents as $row) {
             if (!is_array($row)) {
                 continue;
             }

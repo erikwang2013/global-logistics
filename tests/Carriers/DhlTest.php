@@ -154,4 +154,32 @@ final class DhlTest extends TestCase
 
         $adapter->queryTrack('DHL1234567890');
     }
+
+    public function testMalformedEventListThrowsTrackingNotFoundException(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = function (Request $request) {
+            if ($request->getUri()->getPath() === '/mydhlapi/auth') {
+                return new Response(200, ['Content-Type' => 'application/json'], '{"access_token":"tok-dhl","expires_in":3600}');
+            }
+
+            return new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                'shipments' => [
+                    ['status' => ['statusCode' => 'transit'], 'events' => 'oops'],
+                ],
+            ], JSON_UNESCAPED_UNICODE));
+        };
+
+        $adapter = new Dhl(
+            new Config(['dhl' => ['client_id' => 'test-dhl-client-id', 'client_secret' => 'test-dhl-client-secret']]),
+            $http,
+        );
+
+        try {
+            $adapter->queryTrack('DHL1234567890');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('DHL1234567890', $e->getMessage());
+        }
+    }
 }

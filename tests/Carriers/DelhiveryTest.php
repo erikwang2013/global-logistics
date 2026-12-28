@@ -169,4 +169,27 @@ final class DelhiveryTest extends TestCase
             $this->assertSame('delhivery subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedScanCollectionsThrowTrackingNotFoundException(): void
+    {
+        $payloads = [
+            ['ShipmentData' => 'oops'],
+            ['ShipmentData' => [['Shipment' => ['Scans' => 'oops']]]],
+        ];
+
+        foreach ($payloads as $payload) {
+            $http = new FakeHttpClient();
+            $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+                json_encode($payload, JSON_UNESCAPED_UNICODE));
+
+            $adapter = new Delhivery(new Config(['delhivery' => ['key' => 'test-token']]), $http);
+
+            try {
+                $adapter->queryTrack('334455667788990');
+                $this->fail('expected TrackingNotFoundException');
+            } catch (TrackingNotFoundException $e) {
+                $this->assertSame('334455667788990', $e->getMessage());
+            }
+        }
+    }
 }

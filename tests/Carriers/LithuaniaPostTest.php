@@ -148,4 +148,20 @@ final class LithuaniaPostTest extends TestCase
             $this->assertSame('lithuania-post subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedEventsFieldThrowsTrackingNotFoundException(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode(['data' => ['events' => 'oops']], JSON_UNESCAPED_UNICODE));
+
+        $adapter = new LithuaniaPost(new Config([]), $http);
+
+        try {
+            $adapter->queryTrack('RR123456789LT');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('RR123456789LT', $e->getMessage());
+        }
+    }
 }

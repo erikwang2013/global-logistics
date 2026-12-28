@@ -124,4 +124,18 @@ final class PosteItalianeTest extends TestCase
             $this->assertStringContainsString('poste-italiane subscribe 待实现', $e->getMessage());
         }
     }
+
+    public function testMalformedMovementListThrowsTrackingNotFoundException(): void
+    {
+        $http = new FakeHttpClient();
+        $http->handler = fn (Request $request) => new Response(200, ['Content-Type' => 'application/json'],
+            json_encode([['idTracciatura' => 'RA123456789IT', 'listaMovimenti' => 'oops']], JSON_UNESCAPED_UNICODE));
+
+        try {
+            $this->adapter($http)->queryTrack('RA123456789IT');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('RA123456789IT', $e->getMessage());
+        }
+    }
 }

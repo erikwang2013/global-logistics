@@ -91,8 +91,12 @@ final class SloveniaPost implements CarrierInterface
             throw new TrackingNotFoundException($trackingNo);
         }
 
+        if (!is_array($parcel['Events'] ?? null)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
-        foreach (($parcel['Events'] ?? []) as $row) {
+        foreach ($parcel['Events'] as $row) {
             if (!is_array($row)) {
                 continue;
             }

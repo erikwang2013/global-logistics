@@ -73,8 +73,12 @@ final class NzPost implements CarrierInterface
             throw new TrackingNotFoundException($trackingNo);
         }
 
+        if (!is_array($entry['events'] ?? null)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
-        foreach ($entry['events'] ?? [] as $row) {
+        foreach ($entry['events'] as $row) {
             if (!is_array($row)) {
                 continue;
             }

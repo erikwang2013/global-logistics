@@ -81,8 +81,12 @@ final class Dhl implements CarrierInterface
 
         // 事件按时间升序返回，末条为最新（不同承运商顺序可能不同，复制模板时需核对）
         $shipmentStatus = (string) ($shipment['status']['statusCode'] ?? '');
+        if (!is_array($shipment['events'] ?? null)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
-        foreach ($shipment['events'] ?? [] as $row) {
+        foreach ($shipment['events'] as $row) {
             if (!is_array($row)) {
                 continue;
             }

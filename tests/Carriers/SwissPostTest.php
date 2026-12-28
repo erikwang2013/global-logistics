@@ -176,4 +176,18 @@ final class SwissPostTest extends TestCase
 
         $this->makeAdapter($http)->queryTrack('XX123456789CH');
     }
+
+    public function testMalformedEventListThrowsTrackingNotFoundException(): void
+    {
+        $body = json_encode([
+            'parcels' => [['parcelId' => 'XX123456789CH', 'events' => 'oops']],
+        ], JSON_UNESCAPED_UNICODE);
+
+        try {
+            $this->makeAdapter($this->makeHttp($body))->queryTrack('XX123456789CH');
+            $this->fail('expected TrackingNotFoundException');
+        } catch (TrackingNotFoundException $e) {
+            $this->assertSame('XX123456789CH', $e->getMessage());
+        }
+    }
 }

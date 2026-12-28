@@ -76,16 +76,29 @@ final class Bring implements CarrierInterface
             throw new LogisticsException('[BRING] 响应解析失败');
         }
 
+        $consignments = $result['consignmentSet'] ?? [];
+        if (!is_array($consignments)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
-        foreach (($result['consignmentSet'] ?? []) as $consignment) {
+        foreach ($consignments as $consignment) {
             if (!is_array($consignment)) {
                 continue;
             }
-            foreach (($consignment['packageSet'] ?? []) as $package) {
+            $packages = $consignment['packageSet'] ?? [];
+            if (!is_array($packages)) {
+                continue;
+            }
+            foreach ($packages as $package) {
                 if (!is_array($package)) {
                     continue;
                 }
-                foreach (($package['eventSet'] ?? []) as $row) {
+                $rows = $package['eventSet'] ?? [];
+                if (!is_array($rows)) {
+                    continue;
+                }
+                foreach ($rows as $row) {
                     if (!is_array($row)) {
                         continue;
                     }

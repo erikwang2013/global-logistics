@@ -72,8 +72,12 @@ final class PosteItaliane implements CarrierInterface
             throw new LogisticsException(sprintf('[POSTE-ITALIANE] %s', $error));
         }
 
+        if (!is_array($shipment['listaMovimenti'] ?? null)) {
+            throw new TrackingNotFoundException($trackingNo);
+        }
+
         $events = [];
-        foreach ($shipment['listaMovimenti'] ?? [] as $row) {
+        foreach ($shipment['listaMovimenti'] as $row) {
             if (!is_array($row)) {
                 continue;
             }
