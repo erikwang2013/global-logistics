@@ -1,6 +1,6 @@
 # global-logistics
 
-A unified-facade composer package for domestic (China) express and international logistics tracking (PHP 8.2+, PSR-4, framework-agnostic).
+A unified-facade composer package for domestic (China) express and international logistics tracking (PHP 8.2+, CI covers 8.2–8.6, PSR-4, framework-agnostic).
 
 [简体中文](README.md)
 
@@ -14,8 +14,8 @@ A unified-facade composer package for domestic (China) express and international
 | Tracking-number detection rules | 187 (order-sensitive, first match wins) |
 | International coverage | Big four express (DHL / FedEx / UPS / USPS) + national postal S10 systems (Europe, Latin America & Caribbean, Africa & Middle East, Asia-Pacific) |
 | Unified status semantics | `TrackStatus` with 7 states (incl. exception / returned) |
-| Tests | 1724 test cases / 6380 assertions, all green |
-| Requirements | PHP 8.2+, PSR-4 / PSR-18, framework-agnostic; drop-in for Laravel / ThinkPHP / Hyperf / Webman / Yii 2 / Yii 3 |
+| Tests | 1724 test cases / 6380 assertions, all green on PHP 8.2–8.6 (CI matrix 8.2 / 8.3 / 8.4 / 8.5 / 8.6) |
+| Requirements | PHP 8.2+ (CI covers 8.2–8.6), PSR-4 / PSR-18, framework-agnostic; drop-in for Laravel / ThinkPHP / Hyperf / Webman / Yii 2 / Yii 3 |
 
 ## Overview
 
@@ -494,6 +494,7 @@ After `composer require erikwang2013/global-logistics`, auto-discovery works per
 - Auto-registration: composer `extra.think.services` (generates `vendor/services.php` on install; `php think service:discover` regenerates it)
 - Config: the app's `config/logistics.php` returns a same-structure array (overrides package defaults)
 - Usage: `\GlobalLogistics\Logistics::track('SF1234567890')`
+- Compatibility: verified on ThinkPHP 8.1.4 with PHP 8.5 / 8.6 (`service:discover` exits 0, boot merges package defaults with app overrides)
 
 ### Hyperf
 

@@ -1,6 +1,6 @@
 # 全球物流聚合（global-logistics）
 
-全球物流聚合是统一门面的国内快递 / 国际物流轨迹查询 composer 包（PHP 8.2+，PSR-4，不绑定框架）。
+全球物流聚合是统一门面的国内快递 / 国际物流轨迹查询 composer 包（PHP 8.2+，CI 覆盖 8.2–8.6，PSR-4，不绑定框架）。
 
 [English](README.en.md)
 
@@ -14,8 +14,8 @@
 | 单号自动识别规则 | 187 条（顺序敏感，优先命中） |
 | 国际覆盖 | 四大快递（DHL / FedEx / UPS / USPS）+ 各国邮政 S10（欧洲、拉美加勒比、非洲中东、亚太四区域） |
 | 统一状态语义 | `TrackStatus` 7 种（含异常 / 退回） |
-| 测试 | 1724 个用例 / 6380 断言，全绿 |
-| 环境 | PHP 8.2+、PSR-4 / PSR-18，无框架绑定，Laravel / ThinkPHP / Hyperf / Webman / Yii 2 / Yii 3 即装即用 |
+| 测试 | 1724 个用例 / 6380 断言，PHP 8.2–8.6 全绿（CI 矩阵 8.2 / 8.3 / 8.4 / 8.5 / 8.6） |
+| 环境 | PHP 8.2+（CI 覆盖 8.2–8.6）、PSR-4 / PSR-18，无框架绑定，Laravel / ThinkPHP / Hyperf / Webman / Yii 2 / Yii 3 即装即用 |
 
 ## 项目说明
 
@@ -284,6 +284,7 @@ global-logistics/
 - 自动注册：composer `extra.think.services`（安装时生成 `vendor/services.php`，也可 `php think service:discover` 重新生成）
 - 配置：应用 `config/logistics.php` 返回同结构数组（覆盖包内默认值）
 - 使用：`\GlobalLogistics\Logistics::track('SF1234567890')`
+- 兼容性：ThinkPHP 8.1.4 在 PHP 8.5 / 8.6 下实测通过（`service:discover` 退出码 0，启动时合并默认配置并注入用户覆盖）
 
 ### Hyperf
 
