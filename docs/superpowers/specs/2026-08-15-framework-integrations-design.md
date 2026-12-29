@@ -178,7 +178,7 @@ Yii 3 的接入点是 composer 配置插件的分组，不是服务提供者/引
 ## 6. 文档与 CI
 
 - README 新增「框架集成」章节：每框架一段（安装 → 配置 → 使用），含 Webman `config('plugin.erikwang2013.global-logistics.app')`、Yii 2 `params['logistics']`、Yii 3 `params['erikwang2013/global-logistics']` 示例；中英双份同步。
-- GitHub Actions 现有 PHP 8.2/8.3 matrix 不变（require-dev 由 composer install 自动带入）。
+- GitHub Actions PHP 矩阵为 8.2 / 8.3 / 8.4 / 8.5 / 8.6（require-dev 由 composer install 自动带入；2026-12-29 起补齐 8.4–8.6）；ThinkPHP 8 服务发现与启动配置合并在 PHP 8.5 / 8.6 干净工程验证通过。
 
 ## 7. 实施顺序
 
